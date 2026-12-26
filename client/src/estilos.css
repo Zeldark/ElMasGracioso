@@ -108,7 +108,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .votacion .autor { display: none; }
 .autor .nombre { flex: 1; }
 .autor strong { white-space: nowrap; }
-.revelacion .tarjeta { opacity: .5; transition: opacity .3s, transform .3s; }
+.revelacion .respuestas .tarjeta { opacity: .5; transition: opacity .3s, transform .3s; }
 .revelacion .respuestas .vista { opacity: 1; }
 .revelacion .respuestas .mejor { background: var(--oro); transform: scale(1.05); }
 .vacio { font-size: 1.4em; color: var(--tenue); }
@@ -120,6 +120,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .final .nombre { text-align: left; }
 .ganador { font-size: clamp(2rem, 6vw, 7rem); line-height: 1.05; color: var(--oro); overflow-wrap: anywhere; }
 .podio { display: flex; gap: 20px; font-size: clamp(2rem, 4vw, 4.5rem); }
+.sala .btn, .final .btn { font-size: 1.2em; }
 .botones { display: flex; gap: 16px; }
 
 /* ---------- Móvil ---------- */

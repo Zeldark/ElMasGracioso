@@ -4,7 +4,7 @@ import { io } from 'socket.io-client';
 
 let shared;
 export function getSocket() {
-  shared ??= io({ transports: ['websocket', 'polling'], reconnectionDelayMax: 3000 });
+  shared ??= io({ transports: ['websocket', 'polling'], tryAllTransports: true, reconnectionDelayMax: 3000 });
   return shared;
 }
 
