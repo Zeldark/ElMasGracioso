@@ -110,10 +110,10 @@ test('un doble clic en Siguiente no se salta dos pantallas', () => {
   assert.equal(juego.fase, 'clasificacion');
 });
 
-test('frases.json: 50 frases distintas, cada una con su hueco', () => {
+test('frases.json: cada frase tiene su hueco o es una pregunta', () => {
   const frases = cargarFrases(RONDAS);
   assert.ok(frases.length >= RONDAS);
-  frases.forEach((f) => assert.match(f, /____/));
+  frases.forEach((f) => assert.match(f, /____|\?/));
 });
 
 test('un frases.json roto da un mensaje claro', () => {

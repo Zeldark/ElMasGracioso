@@ -22,7 +22,7 @@ Forma parte de [GamingHub](https://github.com/Zeldark/GamingHub), que lo descarg
 
 ## Cambiar las frases
 
-Están en [`frases.json`](frases.json): una lista de textos entre comillas, separados por comas. El hueco se escribe `____`. Hacen falta al menos 8, y los cambios valen desde la siguiente partida.
+Están en [`frases.json`](frases.json): una lista de textos entre comillas, separados por comas. El hueco se escribe `____`, y también valen preguntas sin hueco. Hacen falta al menos 8, y los cambios valen desde la siguiente partida.
 
 Si juegas desde GamingHub, edítalas **aquí, en GitHub**: el hub reemplaza su copia al actualizar.
 
