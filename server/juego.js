@@ -1,7 +1,7 @@
 // Reglas de "El más gracioso". No sabe nada de sockets: recibe acciones y devuelve
 // lo que puede ver cada pantalla. Fases: respuesta -> votacion -> revelacion -> clasificacion -> (otra ronda | final)
 import { randomUUID } from 'node:crypto';
-import { barajar, cargarFrases, elegirFrases } from './frases.js';
+import { barajar, cargarFrases, Historial } from './frases.js';
 
 export const RONDAS = 8;
 export const PUNTOS_VOTO = 100;
@@ -14,10 +14,11 @@ const limpiar = (texto) => String(texto ?? '').replace(/\s+/g, ' ').trim().slice
 
 export class Juego {
   /** escala acorta los relojes en las pruebas (0.1 = diez veces más rápido). */
-  constructor({ players, api, frases, escala = 1 }) {
+  constructor({ players, api, frases, escala = 1, alSalir = () => {} }) {
     this.api = api;
     this.escala = escala;
     this.frases = frases;
+    this.alSalir = alSalir; // avisa de cada frase que sale en pantalla
     this.jugadores = new Map();
     players.forEach((p) => this.onPlayerJoined(p));
     this.ronda = 0;
@@ -32,6 +33,7 @@ export class Juego {
     this.borradores = new Map(); // idJugador -> lo que lleva escrito
     this.opciones = []; // respuestas mezcladas para votar
     this.votos = new Map(); // idJugador -> idOpcion
+    this.alSalir(this.frases[this.ronda - 1]);
     this.#fase('respuesta', SEGUNDOS.respuesta);
   }
 
@@ -212,14 +214,22 @@ export class Juego {
   }
 }
 
+let historial;
+
 export default {
   id: 'gracioso',
   name: 'El más gracioso',
   minPlayers: 3,
   maxPlayers: 8,
-  createGame: ({ players, api, memoria }) => {
-    memoria.usadas ??= new Set();
-    const frases = elegirFrases(cargarFrases(RONDAS), RONDAS, memoria.usadas);
-    return new Juego({ players, api, frases, escala: Number(process.env.GRACIOSO_ESCALA) || 1 });
+  createGame: ({ players, api }) => {
+    const todas = cargarFrases(RONDAS);
+    historial ??= new Historial();
+    return new Juego({
+      players,
+      api,
+      frases: historial.elegir(todas, RONDAS),
+      escala: Number(process.env.GRACIOSO_ESCALA) || 1,
+      alSalir: (frase) => historial.marcar(frase, todas),
+    });
   },
 };

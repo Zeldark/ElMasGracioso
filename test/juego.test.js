@@ -6,8 +6,11 @@ import path from 'node:path';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { io as conectar } from 'socket.io-client';
+const historialDePrueba = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'historial-')), 'historial.json');
+process.env.GRACIOSO_HISTORIAL = historialDePrueba(); // las pruebas no gastan las frases de verdad
+
 import gracioso, { Juego, RONDAS } from '../server/juego.js';
-import { cargarFrases, elegirFrases } from '../server/frases.js';
+import { cargarFrases, Historial } from '../server/frases.js';
 import { RoomManager } from '../server/salas.js';
 
 function partida(n = 3) {
@@ -124,14 +127,30 @@ test('un frases.json roto da un mensaje claro', () => {
   assert.throws(() => cargarFrases(8, f), /al menos 8/);
 });
 
-test('las frases no se repiten entre partidas hasta gastarlas', () => {
+test('las frases no se repiten aunque se cierre el juego, y al acabarse vuelven a salir todas', () => {
   const todas = Array.from({ length: 50 }, (_, i) => `f${i}`);
-  const usadas = new Set();
-  const seis = Array.from({ length: 6 }, () => elegirFrases(todas, 8, usadas)).flat();
-  assert.equal(new Set(seis).size, 48);
-  const septima = elegirFrases(todas, 8, usadas);
-  assert.equal(new Set(septima).size, 8);
-  assert.ok(todas.filter((f) => !seis.includes(f)).every((f) => septima.includes(f)));
+  const archivo = historialDePrueba();
+  const salidas = [];
+  for (let p = 0; p < 13; p++) {
+    const h = new Historial(archivo); // como si se abriera el juego de nuevo
+    const partida = h.elegir(todas, 8);
+    assert.equal(new Set(partida).size, 8, 'en una misma partida nunca se repite');
+    for (const f of partida) { h.marcar(f, todas); salidas.push(f); }
+  }
+  assert.equal(new Set(salidas.slice(0, 50)).size, 50, 'primero salen las 50');
+  assert.equal(new Set(salidas.slice(50, 100)).size, 50, 'y luego otra vuelta completa');
+  assert.notDeepEqual(salidas.slice(0, 50), salidas.slice(50, 100), 'con otro orden');
+});
+
+test('una partida a medias solo gasta las frases que han salido, y un historial roto no impide jugar', () => {
+  const archivo = historialDePrueba();
+  const todas = Array.from({ length: 20 }, (_, i) => `f${i}`);
+  const h = new Historial(archivo);
+  const partida = h.elegir(todas, 8);
+  h.marcar(partida[0], todas);
+  assert.deepEqual([...new Historial(archivo).usadas], [partida[0]]);
+  fs.writeFileSync(archivo, '["f1');
+  assert.equal(new Historial(archivo).elegir(todas, 8).length, 8);
 });
 
 test('salas: mínimo 3, entrar a mitad, máximo 8 y reconexión con los puntos', async () => {

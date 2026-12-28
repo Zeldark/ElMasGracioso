@@ -26,6 +26,10 @@ Están en [`frases.json`](frases.json): una lista de textos entre comillas, sepa
 
 Si juegas desde GamingHub, edítalas **aquí, en GitHub**: el hub reemplaza su copia al actualizar.
 
+## Frases sin repetir
+
+El juego guarda en `historial.json` las frases que ya han salido, así que no se repiten aunque lo cierres. Cuando han salido todas, vuelve a barajarlas y empieza de nuevo. Para empezar antes, borra ese archivo con el juego cerrado.
+
 ## Desarrollo
 
 ```bash

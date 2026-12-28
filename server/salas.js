@@ -171,7 +171,6 @@ export class Room {
     this.phase = 'lobby'; // lobby | playing
     this.game = null;
     this.timer = null;
-    this.memoria = {}; // lo que el juego quiera recordar entre partidas de esta sala
     this.lastActivity = Date.now();
   }
 
@@ -273,7 +272,7 @@ export class Room {
       emit: (type, payload = {}, to = 'all') => this.#emitEffect(type, payload, to),
       now: () => Date.now(),
     };
-    this.game = this.plugin.createGame({ players: this.publicPlayers(), options, api, memoria: this.memoria });
+    this.game = this.plugin.createGame({ players: this.publicPlayers(), options, api });
     this.phase = 'playing';
     if (this.game.tick) {
       this.timer = setInterval(() => {

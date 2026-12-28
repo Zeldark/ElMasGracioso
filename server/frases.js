@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ARCHIVO = fileURLToPath(new URL('../frases.json', import.meta.url));
+const HISTORIAL = fileURLToPath(new URL('../historial.json', import.meta.url));
 
 export function cargarFrases(minimo, archivo = ARCHIVO) {
   const fallo = (msg) => Object.assign(new Error(msg), { publicMessage: msg });
@@ -27,17 +28,38 @@ export function barajar(lista) {
   return a;
 }
 
-/** Elige n frases sin repetir. `usadas` recuerda las de partidas anteriores de la misma sala. */
-export function elegirFrases(frases, n, usadas = new Set()) {
-  let libres = frases.filter((f) => !usadas.has(f));
-  if (libres.length < n) {
-    // Ya han salido casi todas: primero las que faltan y después se vuelve a empezar.
-    usadas.clear();
-    libres = [...barajar(libres), ...barajar(frases.filter((f) => !libres.includes(f)))];
-  } else {
-    libres = barajar(libres);
+/**
+ * Recuerda en historial.json qué frases han salido ya, para no repetirlas aunque se cierre el juego.
+ * Cuando han salido todas, se vacía y se vuelve a empezar con otro orden.
+ */
+export class Historial {
+  constructor(archivo = process.env.GRACIOSO_HISTORIAL || HISTORIAL) {
+    this.archivo = archivo;
+    try {
+      const datos = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+      this.usadas = new Set(Array.isArray(datos) ? datos : []);
+    } catch {
+      this.usadas = new Set(); // la primera vez no existe
+    }
   }
-  const elegidas = libres.slice(0, n);
-  elegidas.forEach((f) => usadas.add(f));
-  return elegidas;
+
+  /** Elige n frases al azar: primero las que no han salido y, si no llegan, se completa con el resto. */
+  elegir(frases, n) {
+    const nuevas = frases.filter((f) => !this.usadas.has(f));
+    const yaVistas = frases.filter((f) => this.usadas.has(f));
+    return [...barajar(nuevas), ...barajar(yaVistas)].slice(0, n);
+  }
+
+  /** Se llama al salir la frase en pantalla: si se deja la partida a medias, las demás no se gastan. */
+  marcar(frase, frases) {
+    this.usadas.add(frase);
+    if (frases.every((f) => this.usadas.has(f))) this.usadas.clear();
+    try {
+      // Se escribe aparte y se cambia de golpe, para que un cierre a medias no lo estropee.
+      fs.writeFileSync(`${this.archivo}.tmp`, JSON.stringify([...this.usadas]));
+      fs.renameSync(`${this.archivo}.tmp`, this.archivo);
+    } catch (e) {
+      console.error(`No se ha podido guardar historial.json: ${e.message}`);
+    }
+  }
 }
